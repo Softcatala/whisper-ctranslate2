@@ -86,6 +86,12 @@ All the supported options with their help are shown.
 
 On top of the OpenAI Whisper command line options, there are some specific options provided by CTranslate2 or whiper-ctranslate2.
 
+## Language suffix in output filenames
+
+Use `--language_suffix True` to include each file's output language before the extension,
+for example `interview.es.srt` when transcribing Spanish. The suffix uses the detected
+language if `--language` is omitted. With `--task translate`, the suffix is always `en`.
+
 ## Batched inference
 
 Batched inference transcribes each segment independently which can provide an additional 2x-4x speed increase:

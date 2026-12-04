@@ -111,6 +111,13 @@ class CommandLine:
         )
 
         outputs_args.add_argument(
+            "--language_suffix",
+            type=CommandLine._str2bool,
+            default=False,
+            help="Add the output language before the file extension (e.g. audio.es.srt)",
+        )
+
+        outputs_args.add_argument(
             "--pretty_json",
             "-p",
             type=CommandLine._str2bool,
