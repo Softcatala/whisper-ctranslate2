@@ -99,6 +99,7 @@ def main():
     args = CommandLine().read_command_line()
     output_dir: str = args.pop("output_dir")
     output_format: str = args.pop("output_format")
+    language_suffix: bool = args.pop("language_suffix")
     os.makedirs(output_dir, exist_ok=True)
     model: str = args.pop("model")
     threads: int = args.pop("threads")
@@ -278,6 +279,10 @@ def main():
                 )
 
             writer = get_writer(output_format, output_dir)
+            if language_suffix:
+                writer_args["output_language"] = (
+                    "en" if task == "translate" else result.get("language")
+                )
             writer(result, audio_path, writer_args)
 
         except Exception as e:

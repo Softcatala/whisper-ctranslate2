@@ -38,6 +38,9 @@ class ResultWriter:
     def __call__(self, result: dict, audio_path: str, options: dict):
         audio_basename = os.path.basename(audio_path)
         audio_basename = os.path.splitext(audio_basename)[0]
+        language = options.get("output_language")
+        if language and re.fullmatch(r"[a-z]{2,3}", language):
+            audio_basename += f".{language}"
         output_path = os.path.join(
             self.output_dir, audio_basename + "." + self.extension
         )
