@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+from io import StringIO
 from tempfile import NamedTemporaryFile
 
 from faster_whisper.transcribe import Segment, Word
@@ -116,6 +117,39 @@ class TestWriters(unittest.TestCase):
             ],
             subtitles,
         )
+
+    def test_subtitle_writers_highlight_words_after_segment_without_timings(self):
+        first = self._get_segment("Intro --> title", start=1, end=2)
+        second = self._get_segment("Hello world", start=3, end=4)
+        second["words"] = [
+            Word(start=3, end=3.5, word="Hello", probability=1)._asdict(),
+            Word(start=3.5, end=4, word=" world", probability=1)._asdict(),
+        ]
+        result = {"segments": [first, second]}
+
+        for writer, expected in (
+            (
+                WriteSRT,
+                "1\n00:00:01,000 --> 00:00:02,000\nIntro -> title\n\n"
+                "2\n00:00:03,000 --> 00:00:03,500\n<u>Hello</u> world\n\n"
+                "3\n00:00:03,500 --> 00:00:04,000\nHello <u>world</u>\n\n",
+            ),
+            (
+                WriteVTT,
+                "WEBVTT\n\n"
+                "00:01.000 --> 00:02.000\nIntro -> title\n\n"
+                "00:03.000 --> 00:03.500\n<u>Hello</u> world\n\n"
+                "00:03.500 --> 00:04.000\nHello <u>world</u>\n\n",
+            ),
+        ):
+            for first_words in ([], None):
+                with self.subTest(format=writer.extension, first_words=first_words):
+                    first["words"] = first_words
+                    output = StringIO()
+                    writer(output_dir=".").write_result(
+                        result, output, {"highlight_words": True}
+                    )
+                    self.assertEqual(expected, output.getvalue())
 
     def test_write_tsv(self):
         segments = [
