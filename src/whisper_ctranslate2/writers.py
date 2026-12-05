@@ -54,6 +54,7 @@ class SubtitlesWriter(ResultWriter):
     decimal_marker: str
 
     def iterate_result(self, result: dict, options: dict):
+        segments = result["segments"]
         raw_max_line_width: Optional[int] = options.get("max_line_width", None)
         raw_max_words_per_line: Optional[int] = options.get("max_words_per_line", None)
         max_line_count: Optional[int] = options.get("max_line_count", None)
@@ -73,14 +74,15 @@ class SubtitlesWriter(ResultWriter):
             line_count = 1
             # the next subtitle to yield (a list of word timings with whitespace)
             subtitle: list[dict] = []
-            last = result["segments"][0]["words"][0]["start"]
-            for segment in result["segments"]:
+            last = segments[0]["start"]
+            for segment in segments:
                 speaker = f"[{segment['speaker']}]: " if "speaker" in segment else ""
                 words = segment.get("words") or [
                     {
-                        "word": segment["text"],
+                        "word": segment["text"].replace("-->", "->"),
                         "start": segment["start"],
                         "end": segment["end"],
+                        "highlight": False,
                     }
                 ]
                 chunk_index = 0
@@ -131,12 +133,7 @@ class SubtitlesWriter(ResultWriter):
             if len(subtitle) > 0:
                 yield subtitle
 
-        if (
-            len(result["segments"]) > 0
-            and "words" in result["segments"][0]
-            and result["segments"][0]["words"] is not None
-            and len(result["segments"][0]["words"]) > 0
-        ):
+        if any(segment.get("words") for segment in segments):
             for subtitle in iterate_subtitles():
                 subtitle_start = self.format_timestamp(subtitle[0]["start"])
                 subtitle_end = self.format_timestamp(subtitle[-1]["end"])
@@ -157,7 +154,7 @@ class SubtitlesWriter(ResultWriter):
                                 [
                                     (
                                         re.sub(r"^(\s*)(.*)$", r"\1<u>\2</u>", word)
-                                        if j == i
+                                        if j == i and this_word.get("highlight", True)
                                         else word
                                     )
                                     for j, word in enumerate(all_words)
@@ -168,7 +165,7 @@ class SubtitlesWriter(ResultWriter):
                 else:
                     yield subtitle_start, subtitle_end, subtitle_text
         else:
-            for segment in result["segments"]:
+            for segment in segments:
                 speaker = f"[{segment['speaker']}]: " if "speaker" in segment else ""
                 segment_start = self.format_timestamp(segment["start"])
                 segment_end = self.format_timestamp(segment["end"])
