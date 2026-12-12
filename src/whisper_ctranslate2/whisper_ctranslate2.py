@@ -7,6 +7,7 @@ from typing import List, Union
 
 import numpy as np
 
+from .audio import decode_audio_track
 from .commandline import CommandLine
 from .exit_code import ExitCode
 from .languages import from_language_to_iso_code
@@ -112,6 +113,7 @@ def main():
     device_index: Union[int, List[int]] = args.pop("device_index")
     live_transcribe: bool = args.pop("live_transcribe")
     audio: List[str] = args.pop("audio")
+    audio_track: Union[int, None] = args.pop("audio_track")
     local_files_only: bool = args.pop("local_files_only")
     live_volume_threshold: float = args.pop("live_volume_threshold")
     live_input_device: int = args.pop("live_input_device")
@@ -259,8 +261,13 @@ def main():
                 print(f"\nFile: '{audio_path} ({task})'")
 
             start_time = datetime.datetime.now()
+            audio_input = (
+                audio_path
+                if audio_track is None
+                else decode_audio_track(audio_path, audio_track)
+            )
             result = transcribe.inference(
-                audio_path,
+                audio_input,
                 task,
                 language,
                 verbose,

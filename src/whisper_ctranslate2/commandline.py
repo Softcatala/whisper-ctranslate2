@@ -58,6 +58,13 @@ class CommandLine:
             "audio", nargs="*", type=str, help="Audio file(s) to transcribe"
         )
 
+        parser.add_argument(
+            "--audio_track",
+            type=CommandLine._optional_int,
+            default=None,
+            help="Audio track to transcribe when a file has more than one, counted from 0 in decode order. The first track is used by default.",
+        )
+
         model_args = parser.add_argument_group("Model selection options")
 
         model_args.add_argument(
