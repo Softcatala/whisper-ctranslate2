@@ -1,10 +1,13 @@
 import json
 import os
 import unittest
-from tempfile import NamedTemporaryFile
+from pathlib import Path
+from tempfile import NamedTemporaryFile, TemporaryDirectory
+from unittest.mock import patch
 
 from faster_whisper.transcribe import Segment, Word
 
+from whisper_ctranslate2.whisper_ctranslate2 import main
 from whisper_ctranslate2.writers import (
     WriteJSON,
     WriteSRT,
@@ -209,6 +212,41 @@ class TestWriters(unittest.TestCase):
         self.assertEqual("Hello\n", r[2], "text")
         self.assertEqual("friends\n", r[3], "text")
         self.assertEqual("\n", r[4], "text")
+
+    def test_line_width_takes_precedence_over_word_count(self):
+        segment = self._get_segment("Hello world", end=2)
+        segment["words"] = [
+            {"start": 0, "end": 1, "word": "Hello"},
+            {"start": 1, "end": 2, "word": " world"},
+        ]
+        with (
+            TemporaryDirectory() as directory,
+            patch("whisper_ctranslate2.whisper_ctranslate2.Transcribe") as transcribe,
+        ):
+            transcribe.return_value.inference.return_value = {"segments": [segment]}
+            for fmt in ("srt", "vtt"):
+                args = [
+                    "whisper-ctranslate2",
+                    "sample.wav",
+                    "--word_timestamps",
+                    "True",
+                    "--output_dir",
+                    directory,
+                    "--output_format",
+                    fmt,
+                    "--max_line_width",
+                    "40",
+                    "--max_words_per_line",
+                    "1",
+                ]
+                with self.subTest(fmt=fmt), patch("sys.argv", args):
+                    with self.assertWarnsRegex(
+                        UserWarning, "max_words_per_line has no effect"
+                    ):
+                        main()
+                    cues = Path(directory, f"sample.{fmt}").read_text()
+                    self.assertIn("Hello world", cues)
+                    self.assertEqual(cues.count("-->"), 1)
 
     def test_write_srt_max_words_per_line(self):
         segment = self._get_segment("Hello friends", start=1, end=5)
