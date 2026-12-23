@@ -161,6 +161,7 @@ def main():
 
     if args["max_words_per_line"] and args["max_line_width"]:
         warnings.warn("--max_words_per_line has no effect with --max_line_width")
+        args["max_words_per_line"] = None
 
     writer_options = list(word_options)
     writer_options.append("pretty_json")
